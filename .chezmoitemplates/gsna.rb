@@ -450,10 +450,12 @@ def main(argv)
   end
 
   if failed.any?
-    reporter.error("gsna: #{failed.length} failed, #{skipped.length} skipped, #{ok.length} OK")
+    reporter.error("gsna: #{failed.length} failed, #{skipped.length} skipped, #{ok.length} OK; press Enter")
+    STDIN.readline
     1
   else
     reporter.ok("gsna: #{ok.length} OK, #{skipped.length} skipped") unless options.quiet
+    sleep 2
     0
   end
 rescue GsnaError => e
