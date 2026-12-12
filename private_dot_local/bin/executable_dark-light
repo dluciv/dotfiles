@@ -1,4 +1,12 @@
 #!/bin/zsh
 
+dklt="$1"
+
+if [[ $dklt == "auto" ]]; then
+    HOUR=$(date +%-H) # %-H убирает ведущий ноль (например, 9 вместо 09), чтобы избежать ошибок в арифметике bash
+    dklt=dark
+    [[ "$HOUR" -ge 9 ]] && [[ "$HOUR" -lt 20 ]] && dklt=light
+fi
+
 gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita'
-gsettings set org.gnome.desktop.interface color-scheme "prefer-${1}"
+gsettings set org.gnome.desktop.interface color-scheme "prefer-${dklt}"
