@@ -18,6 +18,10 @@
 (setq-default file-name-coding-system 'utf-8)
 {{- end }}
 
+;; == Красивые переносы
+(unless (display-graphic-p)
+  (set-display-table-slot standard-display-table 'wrap ?\u23ce))
+
 ;; === Это где лежат файлы для org-agenda
 (defcustom org-directory-setting "~/ORG"
   "Корневой каталог файлов org-mode"
