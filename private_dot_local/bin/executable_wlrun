@@ -1,14 +1,29 @@
 #!/bin/zsh
 
-export XDG_RUNTIME_DIR="/run/user/$(id -u)"
-export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR}/bus"
-export DISPLAY=:0
+uid=$(id -u)
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$uid}"
 
 SOCKET=$(ls "$XDG_RUNTIME_DIR"/wayland-* 2>/dev/null | grep -v '\.lock$' | head -n 1)
+[ -n "$SOCKET" ] || exit 1
+export WAYLAND_DISPLAY=$(basename "$SOCKET")
 
-if [ -n "$SOCKET" ]; then
-    export WAYLAND_DISPLAY=$(basename "$SOCKET")
-    exec "$@"
-else
-    exit 1
+# Берём DBUS_SESSION_BUS_ADDRESS из окружения живого Wayland-процесса.
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
+    for pid in $(pgrep -u "$uid" 2>/dev/null); do
+        envf="/proc/$pid/environ"
+        [ -r "$envf" ] || continue
+        envdata=$(cat "$envf" 2>/dev/null | tr '\0' '\n') || continue
+        if printf '%s\n' "$envdata" | grep -qx "WAYLAND_DISPLAY=$WAYLAND_DISPLAY"; then
+            addr=$(printf '%s\n' "$envdata" | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p' | head -n 1)
+            if [ -n "$addr" ]; then
+                export DBUS_SESSION_BUS_ADDRESS="$addr"
+                break
+            fi
+        fi
+    done
 fi
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=${XDG_RUNTIME_DIR}/bus}"
+
+export DISPLAY="${DISPLAY:-:0}"
+
+exec "$@"
